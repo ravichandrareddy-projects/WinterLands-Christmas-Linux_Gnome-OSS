@@ -188,10 +188,13 @@ export default class WinterlandExtension extends Extension {
             this._settings.get_boolean('snow-enabled') &&
             this._settings.get_boolean('winter-overview');
 
-        if (wantSky)
+        if (wantSky) {
             this._winterSky.enable();
-        else
+            if (this._winterSky._layer)
+                Shell.util_set_hidden_from_pick(this._winterSky._layer, true);
+        } else {
             this._winterSky.disable();
+        }
     }
 
     _registerKeybinding() {
@@ -463,6 +466,8 @@ export default class WinterlandExtension extends Extension {
             });
             // Keep snow above windows & Overview, but strictly below panelBox, notifications, and modals
             Main.uiGroup.set_child_above_sibling(area, Main.layoutManager.overviewGroup);
+            // Hide from Clutter.PickMode.ALL so GNOME DND (moving windows/apps across workspaces & dock) works natively
+            Shell.util_set_hidden_from_pick(area, true);
 
             this._monitors.push(entry);
         }
@@ -746,7 +751,7 @@ export default class WinterlandExtension extends Extension {
                     continue;
 
                 if (actor instanceof Shell.WindowPreview) {
-                    if (!actor.mapped || actor.opacity < 20)
+                    if (!actor.mapped || actor.opacity < 20 || actor.inDrag)
                         continue;
                     const target = actor.window_container ?? actor;
                     const [gx, gy] = target.get_transformed_position();
