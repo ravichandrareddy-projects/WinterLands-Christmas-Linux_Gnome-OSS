@@ -1,8 +1,9 @@
 {
   "uuid": "winterland@christmas-rhel",
   "name": "Winterland Snow & Shovel",
-  "description": "Lightweight Christmas snowfall, snow caps on app windows & Super-key Overview cards, shake-to-fall physics, and an interactive snow shovel for GNOME 49.",
+  "description": "Lightweight Christmas snowfall, snow caps on app windows & Super-key Overview cards, shake-to-fall physics, photorealistic Santa hats on app icons, and an interactive snow shovel for GNOME 49.",
   "shell-version": ["49"],
   "settings-schema": "org.gnome.shell.extensions.winterland",
+  "url": "https://github.com/ravichandrareddy-projects/WinterLands-Christmas-Linux_Gnome-OSS",
   "version": 1
 }
