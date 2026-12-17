@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.winterland" path="/org/gnome/shell/extensions/winterland/">
+    <key name="snow-enabled" type="b">
+      <default>true</default>
+      <summary>Enable Winterland effects</summary>
+    </key>
+    <key name="desktop-snow" type="b">
+      <default>true</default>
+      <summary>Show subtle small snow dots and window caps on the regular desktop</summary>
+    </key>
+    <key name="desktop-crystals" type="b">
+      <default>false</default>
+      <summary>Show 6-arm crystal snowflake symbols on the regular desktop</summary>
+    </key>
+    <key name="overview-crystals" type="b">
+      <default>false</default>
+      <summary>Show 6-arm crystal snowflake symbols in Activities Overview</summary>
+    </key>
+    <key name="winter-overview" type="b">
+      <default>true</default>
+      <summary>Enable Aurora Winterland backdrop and card snow in Activities Overview</summary>
+    </key>
+    <key name="window-snow" type="b">
+      <default>true</default>
+      <summary>Accumulate snow on top of app windows and Overview cards</summary>
+    </key>
+    <key name="santa-caps" type="b">
+      <default>true</default>
+      <summary>Show Santa hats on app icons in the Overview, dock, and App Grid</summary>
+    </key>
+    <key name="santa-hat-mode" type="s">
+      <default>'all'</default>
+      <summary>Santa hat selection mode: all or custom</summary>
+    </key>
+    <key name="santa-hat-apps" type="as">
+      <default>[]</default>
+      <summary>List of application desktop IDs that wear Santa hats in custom mode</summary>
+    </key>
+    <key name="bottom-drift" type="b">
+      <default>false</default>
+      <summary>Accumulate a snowdrift along the bottom edge of the screen</summary>
+    </key>
+    <key name="festive-chrome" type="b">
+      <default>true</default>
+      <summary>Apply Winterland chrome accent setting</summary>
+    </key>
+    <key name="pause-fullscreen" type="b">
+      <default>true</default>
+      <summary>Pause snow simulation when a fullscreen window is active</summary>
+    </key>
+    <key name="performance-preset" type="s">
+      <default>'low'</default>
+      <summary>Snow density preset: low, balanced, or festive</summary>
+    </key>
+    <key name="toggle-shovel" type="as">
+      <default>['&lt;Super&gt;&lt;Shift&gt;s']</default>
+      <summary>Shortcut to toggle Snow Shovel mode</summary>
+    </key>
+  </schema>
+</schemalist>

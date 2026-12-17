@@ -1,0 +1,13 @@
+.winterland-panel-btn {
+    padding: 0 6px;
+}
+
+.winterland-panel-label {
+    font-size: 13px;
+    font-weight: 600;
+    color: #f7fbff;
+}
+
+.winterland-shovel-active .winterland-panel-label {
+    color: #ffb8b8;
+}
