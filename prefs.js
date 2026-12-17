@@ -122,6 +122,27 @@ export default class WinterlandPreferences extends ExtensionPreferences {
         settings.bind('santa-caps', capsSwitch, 'active', Gio.SettingsBindFlags.DEFAULT);
         modeGroup.add(capsSwitch);
 
+        const dockHatsSwitch = new Adw.SwitchRow({
+            title: 'Bottom Dock Apps',
+            subtitle: 'Show Santa hats on apps in the bottom dock bar',
+        });
+        settings.bind('santa-hats-dock', dockHatsSwitch, 'active', Gio.SettingsBindFlags.DEFAULT);
+        modeGroup.add(dockHatsSwitch);
+
+        const cardHatsSwitch = new Adw.SwitchRow({
+            title: 'Window Card Badges',
+            subtitle: 'Show Santa hats on opened window card icons in Super-key Overview',
+        });
+        settings.bind('santa-hats-window-cards', cardHatsSwitch, 'active', Gio.SettingsBindFlags.DEFAULT);
+        modeGroup.add(cardHatsSwitch);
+
+        const gridHatsSwitch = new Adw.SwitchRow({
+            title: 'All Apps Grid & Open Folders',
+            subtitle: 'Show Santa hats on apps in the Show Apps grid and inside open folders',
+        });
+        settings.bind('santa-hats-app-grid', gridHatsSwitch, 'active', Gio.SettingsBindFlags.DEFAULT);
+        modeGroup.add(gridHatsSwitch);
+
         const allAppsSwitch = new Adw.SwitchRow({
             title: 'All Apps Get Santa Hats',
             subtitle: 'Turn this off to choose specific applications below',
@@ -199,6 +220,9 @@ export default class WinterlandPreferences extends ExtensionPreferences {
         const syncSensitivity = () => {
             const capsOn = settings.get_boolean('santa-caps');
             const customMode = settings.get_string('santa-hat-mode') === 'custom';
+            dockHatsSwitch.set_sensitive(capsOn);
+            cardHatsSwitch.set_sensitive(capsOn);
+            gridHatsSwitch.set_sensitive(capsOn);
             allAppsSwitch.set_sensitive(capsOn);
             appsGroup.set_sensitive(capsOn && customMode);
         };

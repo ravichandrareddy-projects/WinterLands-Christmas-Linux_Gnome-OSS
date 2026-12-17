@@ -117,6 +117,9 @@ export default class WinterlandExtension extends Extension {
             'winter-overview',
             'window-snow',
             'santa-caps',
+            'santa-hats-dock',
+            'santa-hats-window-cards',
+            'santa-hats-app-grid',
             'santa-hat-mode',
             'santa-hat-apps',
             'bottom-drift',
@@ -297,21 +300,52 @@ export default class WinterlandExtension extends Extension {
         });
         menu.addMenuItem(this._windowSnowSwitch);
 
+        this._santaMenu = new PopupMenu.PopupSubMenuMenuItem('Santa Hats');
+
         this._santaCapsSwitch = new PopupMenu.PopupSwitchMenuItem(
-            'Santa Hats on App Icons',
+            'Enable Santa Hats',
             this._settings.get_boolean('santa-caps')
         );
         this._santaCapsSwitch.connect('toggled', (_item, state) => {
             this._settings.set_boolean('santa-caps', state);
         });
-        menu.addMenuItem(this._santaCapsSwitch);
+        this._santaMenu.menu.addMenuItem(this._santaCapsSwitch);
 
-        const chooseAppsItem = new PopupMenu.PopupMenuItem('Settings & Santa Hat Apps…');
+        this._santaDockSwitch = new PopupMenu.PopupSwitchMenuItem(
+            'Bottom Dock Apps',
+            this._settings.get_boolean('santa-hats-dock')
+        );
+        this._santaDockSwitch.connect('toggled', (_item, state) => {
+            this._settings.set_boolean('santa-hats-dock', state);
+        });
+        this._santaMenu.menu.addMenuItem(this._santaDockSwitch);
+
+        this._santaCardsSwitch = new PopupMenu.PopupSwitchMenuItem(
+            'Window Card Badges',
+            this._settings.get_boolean('santa-hats-window-cards')
+        );
+        this._santaCardsSwitch.connect('toggled', (_item, state) => {
+            this._settings.set_boolean('santa-hats-window-cards', state);
+        });
+        this._santaMenu.menu.addMenuItem(this._santaCardsSwitch);
+
+        this._santaGridSwitch = new PopupMenu.PopupSwitchMenuItem(
+            'All Apps Grid & Folders',
+            this._settings.get_boolean('santa-hats-app-grid')
+        );
+        this._santaGridSwitch.connect('toggled', (_item, state) => {
+            this._settings.set_boolean('santa-hats-app-grid', state);
+        });
+        this._santaMenu.menu.addMenuItem(this._santaGridSwitch);
+
+        const chooseAppsItem = new PopupMenu.PopupMenuItem('Choose Specific Apps…');
         chooseAppsItem.connect('activate', () => {
             this._indicator?.menu?.close();
             this.openPreferences();
         });
-        menu.addMenuItem(chooseAppsItem);
+        this._santaMenu.menu.addMenuItem(chooseAppsItem);
+
+        menu.addMenuItem(this._santaMenu);
 
         this._fullscreenSwitch = new PopupMenu.PopupSwitchMenuItem(
             'Pause in Fullscreen',
@@ -365,6 +399,9 @@ export default class WinterlandExtension extends Extension {
         this._overviewSwitch?.setToggleState(this._settings.get_boolean('winter-overview'));
         this._windowSnowSwitch?.setToggleState(this._settings.get_boolean('window-snow'));
         this._santaCapsSwitch?.setToggleState(this._settings.get_boolean('santa-caps'));
+        this._santaDockSwitch?.setToggleState(this._settings.get_boolean('santa-hats-dock'));
+        this._santaCardsSwitch?.setToggleState(this._settings.get_boolean('santa-hats-window-cards'));
+        this._santaGridSwitch?.setToggleState(this._settings.get_boolean('santa-hats-app-grid'));
         this._fullscreenSwitch?.setToggleState(this._settings.get_boolean('pause-fullscreen'));
 
         const activePreset = this._settings.get_string('performance-preset');
@@ -522,7 +559,11 @@ export default class WinterlandExtension extends Extension {
         return descriptors;
     }
 
-    _pushSantaIcon(santaIcons, seenActors, actor, mon, cuffRatio = 0.80) {
+    _rectsOverlap(ax, ay, aw, ah, b) {
+        return ax < b.x + b.width && ax + aw > b.x && ay < b.y + b.height && ay + ah > b.y;
+    }
+
+    _pushSantaIcon(santaIcons, seenActors, actor, mon, cuffRatio = 0.80, occluders = null, clipBox = null) {
         if (!actor || seenActors.has(actor))
             return null;
         if (!actor.visible || !actor.mapped || actor.opacity < 20)
@@ -538,10 +579,30 @@ export default class WinterlandExtension extends Extension {
         if (ix + iw < mon.x || ix > mon.x + mon.width || iy + ih < mon.y || iy > mon.y + mon.height)
             return null;
 
+        const lx = ix - mon.x;
+        const ly = iy - mon.y;
+
+        if (clipBox) {
+            const cx = lx + iw * 0.5;
+            const cy = ly + ih * 0.5;
+            if (cx < clipBox.x || cx > clipBox.x + clipBox.width ||
+                cy < clipBox.y + 32 || cy > clipBox.y + clipBox.height - 6)
+                return null;
+        }
+
+        if (occluders && occluders.length > 0) {
+            const hatTop = ly - size * 0.50;
+            const hatH = size * 1.40;
+            for (let i = 0; i < occluders.length; i++) {
+                if (this._rectsOverlap(lx - 4, hatTop, iw + 8, hatH, occluders[i]))
+                    return null;
+            }
+        }
+
         seenActors.add(actor);
         const rec = {
-            x: ix - mon.x,
-            y: iy - mon.y,
+            x: lx,
+            y: ly,
             size,
             cuffRatio,
             overlap: 0.13,
@@ -567,6 +628,53 @@ export default class WinterlandExtension extends Extension {
         const viewTransitioning = Math.abs(stateVal - Math.round(stateVal)) > 0.04;
 
         const wantSanta = this._settings.get_boolean('santa-caps');
+        const wantDockHats = wantSanta && this._settings.get_boolean('santa-hats-dock');
+        const wantCardHats = wantSanta && this._settings.get_boolean('santa-hats-window-cards');
+        const wantGridHats = wantSanta && this._settings.get_boolean('santa-hats-app-grid');
+
+        // Pre-collect any open folder dialog boxes so underlying grid icons/snow never bleed onto them
+        const openFolderBoxes = [];
+        const appDisplay = controls._appDisplay;
+        if (!viewTransitioning && appDisplay && appDisplay.visible && appDisplay.opacity > 20) {
+            const items = appDisplay._orderedItems ?? [];
+            for (let i = 0; i < items.length; i++) {
+                const item = items[i];
+                if (!(item instanceof AppDisplay.FolderIcon))
+                    continue;
+                const dlg = item._dialog;
+                if (!dlg || !dlg.visible || dlg.opacity < 20)
+                    continue;
+                const box = dlg._viewBox ?? dlg;
+                const [bx, by] = box.get_transformed_position();
+                const [bw, bh] = box.get_transformed_size();
+                if (bw >= 40 && bh >= 40) {
+                    const clipBox = {
+                        x: bx - mon.x - 8,
+                        y: by - mon.y - 8,
+                        width: bw + 16,
+                        height: bh + 16,
+                    };
+                    openFolderBoxes.push(clipBox);
+
+                    if (wantGridHats && item.view?._orderedItems) {
+                        const rawBox = {x: bx - mon.x, y: by - mon.y, width: bw, height: bh};
+                        const folderApps = item.view._orderedItems;
+                        for (let j = 0; j < folderApps.length; j++) {
+                            const fItem = folderApps[j];
+                            if (!(fItem instanceof AppDisplay.AppIcon))
+                                continue;
+                            if (!fItem.mapped || !fItem.visible || fItem.opacity < 20)
+                                continue;
+                            const appId = fItem.app?.get_id?.() ?? fItem._id ?? '';
+                            if (!this._isAppHatAllowed(appId))
+                                continue;
+                            const iconActor = fItem.icon?.icon ?? fItem.icon?._iconBin ?? fItem.icon;
+                            this._pushSantaIcon(santaIcons, seenActors, iconActor, mon, 0.80, null, rawBox);
+                        }
+                    }
+                }
+            }
+        }
 
         // 1. Search entry pill (short light patches along upper flat section)
         const searchTarget = controls._searchEntry;
@@ -657,11 +765,11 @@ export default class WinterlandExtension extends Extension {
                             });
                         }
 
-                        if (wantSanta && actor._icon) {
+                        if (wantCardHats && actor._icon) {
                             const appId = Shell.WindowTracker.get_default()
                                 .get_window_app(actor.metaWindow)?.get_id?.() ?? '';
                             if (this._isAppHatAllowed(appId)) {
-                                const rec = this._pushSantaIcon(santaIcons, seenActors, actor._icon, mon, 0.80);
+                                const rec = this._pushSantaIcon(santaIcons, seenActors, actor._icon, mon, 0.80, openFolderBoxes);
                                 if (rec) {
                                     // Reserve a 2px margin around badge + Santa hat so lower window caps break cleanly
                                     badgeBlockers.push({
@@ -684,10 +792,14 @@ export default class WinterlandExtension extends Extension {
             }
         }
 
+        const snowBlockers = openFolderBoxes.length > 0
+            ? badgeBlockers.concat(openFolderBoxes)
+            : badgeBlockers;
+
         for (let i = 0; i < cardEntries.length; i++) {
             const c = cardEntries[i];
-            const visibleSpans = badgeBlockers.length > 0
-                ? subtractRectsFromSpan(c.x, c.x + c.width, c.y, badgeBlockers)
+            const visibleSpans = snowBlockers.length > 0
+                ? subtractRectsFromSpan(c.x, c.x + c.width, c.y, snowBlockers)
                 : [[c.x, c.x + c.width]];
 
             if (visibleSpans.length > 0) {
@@ -727,7 +839,7 @@ export default class WinterlandExtension extends Extension {
             }
         }
 
-        if (wantSanta && dash) {
+        if (wantDockHats && dash) {
             const dashItems = dash._box?.get_children?.() ?? [];
             for (let i = 0; i < dashItems.length; i++) {
                 const item = dashItems[i];
@@ -739,41 +851,24 @@ export default class WinterlandExtension extends Extension {
                 if (!this._isAppHatAllowed(appId))
                     continue;
                 const iconActor = item.child.icon?.icon ?? item.child.icon?._iconBin ?? item.child.icon;
-                this._pushSantaIcon(santaIcons, seenActors, iconActor, mon, 0.76);
+                this._pushSantaIcon(santaIcons, seenActors, iconActor, mon, 0.76, openFolderBoxes);
             }
         }
 
-        // 5. App Grid & opened folders (no hats on closed folder tiles)
-        const appDisplay = controls._appDisplay;
-        if (wantSanta && !viewTransitioning && appDisplay && appDisplay.visible && appDisplay.opacity > 20) {
+        // 5. App Grid icons (closed folder tiles skipped; icons occluded by an open folder dialog skipped)
+        if (wantGridHats && !viewTransitioning && appDisplay && appDisplay.visible && appDisplay.opacity > 20) {
             const items = appDisplay._orderedItems ?? [];
             for (let i = 0; i < items.length; i++) {
                 const item = items[i];
-                if (item instanceof AppDisplay.AppIcon) {
-                    if (!item.mapped || !item.visible || item.opacity < 20)
-                        continue;
-                    const appId = item.app?.get_id?.() ?? item._id ?? '';
-                    if (!this._isAppHatAllowed(appId))
-                        continue;
-                    const iconActor = item.icon?.icon ?? item.icon?._iconBin ?? item.icon;
-                    this._pushSantaIcon(santaIcons, seenActors, iconActor, mon, 0.80);
-                } else if (item instanceof AppDisplay.FolderIcon) {
-                    if (item._dialog?.visible && item.view?._orderedItems) {
-                        const folderApps = item.view._orderedItems;
-                        for (let j = 0; j < folderApps.length; j++) {
-                            const fItem = folderApps[j];
-                            if (!(fItem instanceof AppDisplay.AppIcon))
-                                continue;
-                            if (!fItem.mapped || !fItem.visible || fItem.opacity < 20)
-                                continue;
-                            const appId = fItem.app?.get_id?.() ?? fItem._id ?? '';
-                            if (!this._isAppHatAllowed(appId))
-                                continue;
-                            const iconActor = fItem.icon?.icon ?? fItem.icon?._iconBin ?? fItem.icon;
-                            this._pushSantaIcon(santaIcons, seenActors, iconActor, mon, 0.80);
-                        }
-                    }
-                }
+                if (!(item instanceof AppDisplay.AppIcon))
+                    continue;
+                if (!item.mapped || !item.visible || item.opacity < 20)
+                    continue;
+                const appId = item.app?.get_id?.() ?? item._id ?? '';
+                if (!this._isAppHatAllowed(appId))
+                    continue;
+                const iconActor = item.icon?.icon ?? item.icon?._iconBin ?? item.icon;
+                this._pushSantaIcon(santaIcons, seenActors, iconActor, mon, 0.80, openFolderBoxes);
             }
         }
 

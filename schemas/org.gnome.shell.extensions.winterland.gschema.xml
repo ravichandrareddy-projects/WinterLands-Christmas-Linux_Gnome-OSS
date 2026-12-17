@@ -29,6 +29,18 @@
       <default>true</default>
       <summary>Show Santa hats on app icons in the Overview, dock, and App Grid</summary>
     </key>
+    <key name="santa-hats-dock" type="b">
+      <default>true</default>
+      <summary>Show Santa hats on bottom dock app icons</summary>
+    </key>
+    <key name="santa-hats-window-cards" type="b">
+      <default>true</default>
+      <summary>Show Santa hats on window card badges in Overview</summary>
+    </key>
+    <key name="santa-hats-app-grid" type="b">
+      <default>true</default>
+      <summary>Show Santa hats on All Apps grid and open folder icons</summary>
+    </key>
     <key name="santa-hat-mode" type="s">
       <default>'all'</default>
       <summary>Santa hat selection mode: all or custom</summary>

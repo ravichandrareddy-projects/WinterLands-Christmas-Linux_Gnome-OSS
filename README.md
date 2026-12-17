@@ -68,8 +68,12 @@ Click **`❄`** in the top-right panel:
 - **Snow Shovel Mode (`Super+Shift+S`)** — Toggle the interactive shovel
 - **Aurora Winterland Overview** — Toggle the Aurora + Snowman + Gifts backdrop
 - **Snow Dusting on Windows** — Toggle snow caps on windows & cards
-- **Santa Hats on App Icons** — Toggle Santa hats on/off
-- **Settings & Santa Hat Apps…** — Opens the native GTK4/Libadwaita Preferences window to choose specific apps for Santa hats
+- **Santa Hats** submenu:
+  - **Enable Santa Hats** — Master toggle for all Santa hats
+  - **Bottom Dock Apps** — Show/hide hats on the bottom dock bar
+  - **Window Card Badges** — Show/hide hats on opened window card icons in Overview
+  - **All Apps Grid & Folders** — Show/hide hats on the Show Apps grid & open folder apps
+  - **Choose Specific Apps…** — Opens native GTK4/Libadwaita Preferences to pick individual apps
 - **Pause in Fullscreen** — Auto-pauses desktop snow when watching fullscreen video/games
 - **Snow Density Preset** — `Light Overnight Dusting (Default)`, `Balanced Snowfall`, or `Festive Heavy`
 - **Clear All Accumulated Snow** — Immediately clears all snow caps
