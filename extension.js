@@ -21,6 +21,7 @@ export default class WinterlandExtension extends Extension {
         this._monitors = [];
         this._shovelActive = false;
         this._shuttingDown = false;
+        this._overviewSettled = Boolean(Main.overview._shown && !Main.overview.animationInProgress);
         this._timerId = 0;
         this._lastTickUs = 0;
         this._signalIds = [];
@@ -83,10 +84,28 @@ export default class WinterlandExtension extends Extension {
         });
 
         this._connectObj(Main.overview, 'showing', () => {
+            this._overviewSettled = false;
+            this._syncTimerState();
+        });
+
+        this._connectObj(Main.overview, 'shown', () => {
+            this._overviewSettled = true;
+            this._syncTimerState();
+        });
+
+        this._connectObj(Main.overview, 'hiding', () => {
+            this._overviewSettled = false;
+            for (const entry of this._monitors) {
+                entry.world.setSantaIcons([]);
+                entry.world.syncSurfaces([]);
+                if (!entry.destroyed)
+                    entry.area.queue_repaint();
+            }
             this._syncTimerState();
         });
 
         this._connectObj(Main.overview, 'hidden', () => {
+            this._overviewSettled = false;
             this._syncTimerState();
         });
 
@@ -401,10 +420,12 @@ export default class WinterlandExtension extends Extension {
                 }
             });
 
-            Main.layoutManager.addTopChrome(area, {
+            Main.layoutManager.addChrome(area, {
                 affectsInputRegion: false,
                 trackFullscreen: false,
             });
+            // Keep snow above windows & Overview, but strictly below panelBox, notifications, and modals
+            Main.uiGroup.set_child_above_sibling(area, Main.layoutManager.overviewGroup);
 
             this._monitors.push(entry);
         }
@@ -430,6 +451,21 @@ export default class WinterlandExtension extends Extension {
         const activeWs = global.workspace_manager.get_active_workspace();
         const actors = global.get_window_actors();
         const higherRects = [];
+
+        // Keep desktop window snow broken around any visible notification banner
+        const bannerBin = Main.messageTray?._bannerBin;
+        if (Main.messageTray?.visible && bannerBin?.visible && bannerBin.mapped) {
+            const [bx, by] = bannerBin.get_transformed_position();
+            const [bw, bh] = bannerBin.get_transformed_size();
+            if (bw > 0 && bh > 0) {
+                higherRects.push({
+                    x: bx - mon.x - 4,
+                    y: by - mon.y - 4,
+                    width: bw + 8,
+                    height: bh + 8,
+                });
+            }
+        }
 
         // Iterate top-to-bottom so upper windows occlude lower window edges cleanly
         for (let i = actors.length - 1; i >= 0; i--) {
@@ -508,7 +544,7 @@ export default class WinterlandExtension extends Extension {
             y: iy - mon.y,
             size,
             cuffRatio,
-            overlap: 0.09,
+            overlap: 0.13,
         };
         santaIcons.push(rec);
         return rec;
@@ -519,9 +555,16 @@ export default class WinterlandExtension extends Extension {
         const santaIcons = [];
         const seenActors = new Set();
 
+        // Hide Overview snow caps & Santa hats during open/close animations to prevent sliding lag
+        if (!this._overviewSettled)
+            return {descriptors, santaIcons};
+
         const controls = Main.overview._overview?.controls;
         if (!controls)
             return {descriptors, santaIcons};
+
+        const stateVal = controls._stateAdjustment?.value ?? 1;
+        const viewTransitioning = Math.abs(stateVal - Math.round(stateVal)) > 0.04;
 
         const wantSanta = this._settings.get_boolean('santa-caps');
 
@@ -583,7 +626,7 @@ export default class WinterlandExtension extends Extension {
         const cardEntries = [];
         const badgeBlockers = [];
         const wsDisplay = controls._workspacesDisplay;
-        if (wsDisplay && wsDisplay.visible && wsDisplay.opacity > 20) {
+        if (!viewTransitioning && wsDisplay && wsDisplay.visible && wsDisplay.opacity > 20) {
             const stack = [wsDisplay];
             let visited = 0;
             let cardIdx = 0;
@@ -702,7 +745,7 @@ export default class WinterlandExtension extends Extension {
 
         // 5. App Grid & opened folders (no hats on closed folder tiles)
         const appDisplay = controls._appDisplay;
-        if (wantSanta && appDisplay && appDisplay.visible && appDisplay.opacity > 20) {
+        if (wantSanta && !viewTransitioning && appDisplay && appDisplay.visible && appDisplay.opacity > 20) {
             const items = appDisplay._orderedItems ?? [];
             for (let i = 0; i < items.length; i++) {
                 const item = items[i];
