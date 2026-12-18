@@ -1,6 +1,10 @@
 # WinterLands Christmas • GNOME 49 (`winterland@christmas-rhel`)
 
-A lightweight Christmas / Winterland GNOME Shell 49 extension for **Red Hat Enterprise Linux 10**, **Fedora**, **Ubuntu**, **Arch**, **openSUSE**, and any Linux distribution running **GNOME 49** (Wayland & X11). Tuned for low-end laptops (`30 FPS` cap, pre-allocated particle pools, single Cairo overlay per monitor, `0%` idle CPU when desktop snow is off).
+Developed by Valtooy_Dev
+
+A lightweight Christmas / Winterland GNOME Shell 49 extension tuned for low-end laptops (`30 FPS` cap, pre-allocated particle pools, single Cairo overlay per monitor, `0%` idle CPU when desktop snow is off).
+
+Tested on RHEL 10.3 with GNOME Shell 49. Other GNOME 49 distros are not tested yet. Testers are welcome, please open an issue with your distro and GNOME version.
 
 ![Winterland Overview Preview](docs/overview-preview.png)
 ![Winterland Desktop Preview](docs/desktop-preview.png)
@@ -22,8 +26,7 @@ A lightweight Christmas / Winterland GNOME Shell 49 extension for **Red Hat Ente
 
 ### Prerequisites
 Make sure GNOME Shell 49 and basic extension tools are installed (`gnome-shell --version` should report `49.x`):
-- **RHEL 10 / Fedora:** `gnome-shell`, `glib2` (`glib-compile-schemas`), `gnome-extensions` (included with GNOME desktop)
-- **Ubuntu / Debian:** `sudo apt install gnome-shell-extension-prefs libglib2.0-bin` (if `glib-compile-schemas` is missing)
+- `gnome-shell`, `glib2` (`glib-compile-schemas`), and `gnome-extensions` (included with GNOME desktop on RHEL 10.3)
 
 ### Option A — Install Directly from the Prebuilt Zip (Fastest)
 1. Download [`dist/winterland@christmas-rhel.shell-extension.zip`](dist/winterland@christmas-rhel.shell-extension.zip) (or grab it with `curl`):
